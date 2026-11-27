@@ -1,0 +1,1049 @@
+---
+title: "Prediction modeling with EMA data"
+subtitle: "A worked example of the decision framework, from raw data to evaluated predictions"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    self_contained: true
+    theme: default
+    highlight: pygments
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = FALSE,
+  fig.align = "center", dev = "ragg_png", dpi = 200, comment = "#>"
+)
+knitr::opts_knit$set(root.dir = normalizePath(".."))
+options(width = 95, digits = 4)
+```
+
+```{css, echo = FALSE}
+@import url("https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap");
+
+body {
+  font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #555;
+  background-color: #fafafa;
+}
+.main-container { max-width: 1240px; }
+a { color: #2879d0; }
+a:hover, a:focus { color: #2268b2; text-decoration: none; }
+p { margin: 14px 0; }
+
+/* Title block */
+#header {
+  margin: 22px 0 34px;
+  padding: 46px 30px 42px;
+  text-align: center;
+  border-radius: 6px;
+  border-bottom: 1px solid #275da1;
+  background-color: #2e7bcf;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+#header h1.title {
+  margin: 0 0 0.45em;
+  font-size: 2.3em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  color: #fff;
+}
+#header .subtitle {
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #c4e8ff;
+}
+
+/* Headings */
+h1, h2, h3, h4 { font-family: inherit; font-weight: 700; color: #474747; }
+.section.level1 > h1 {
+  margin: 64px 0 18px;
+  padding-bottom: 10px;
+  font-size: 1.95em;
+  letter-spacing: -0.5px;
+  border-bottom: 2px solid #dce6f0;
+}
+.section.level2 > h2 { margin: 42px 0 10px; font-size: 1.4em; }
+.section.level3 > h3 { margin: 26px 0 8px; font-size: 1.12em; }
+.section.level3 > h3:empty { display: none; }
+.section.level1 > h1:before { content: "/"; margin-left: -0.75em; padding-right: 0.3em; color: #9ddcff; }
+.section.level2 > h2:before { content: "//"; margin-left: -1.2em; padding-right: 0.3em; color: #9ddcff; }
+
+/* Navigation */
+div.tocify {
+  padding: 6px 0;
+  border: 1px solid #dce6f0;
+  border-radius: 6px;
+  background-color: #f3f6fa;
+}
+.tocify .tocify-header, .tocify .tocify-subheader { text-indent: 0; }
+.tocify .list-group-item {
+  padding: 8px 16px;
+  border: none;
+  background-color: transparent;
+  font-size: 14.5px;
+  color: #555;
+}
+.tocify .tocify-header > .tocify-item { font-weight: 600; color: #474747; }
+.tocify .tocify-subheader .tocify-item { padding-left: 30px; font-size: 13.5px; }
+.tocify .list-group-item:hover { background-color: #e4edf7; }
+.tocify .list-group-item.active,
+.tocify .list-group-item.active:hover,
+.tocify .list-group-item.active:focus { background-color: #2e7bcf; color: #fff; }
+
+/* Code */
+code, pre { font-family: Consolas, "Bitstream Vera Sans Mono", Menlo, "Lucida Console", monospace; }
+code {
+  padding: 1px 4px;
+  font-size: 87%;
+  color: #222;
+  background-color: #f2f8fc;
+  border: 1px solid #dbe7f3;
+  border-radius: 3px;
+}
+pre {
+  margin: 14px 0;
+  padding: 13px 17px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #333;
+  background-color: #fff;
+  border: 1px solid #e6e6e6;
+  border-radius: 4px;
+}
+pre code { padding: 0; font-size: inherit; color: inherit; background-color: transparent; border: none; }
+pre:not(.sourceCode) { color: #4a5560; background-color: #f5f8fb; border-color: #e1e9f1; }
+code span.kw { color: #a71d5d; font-weight: normal; }
+code span.dt { color: #795da3; }
+code span.dv, code span.bn, code span.fl { color: #0086b3; }
+code span.st { color: #183691; }
+code span.co { color: #969896; font-style: italic; }
+code span.ot { color: #007020; }
+
+/* Tables */
+table { width: 100%; margin: 18px 0; border-collapse: collapse; font-size: 14.5px; }
+table th, .table > thead > tr > th {
+  padding: 9px 10px;
+  text-align: left;
+  font-weight: 700;
+  color: #fff;
+  background-color: #63a0e1;
+  border-bottom: 1px solid #bbb;
+}
+table th[align="right"], .table > thead > tr > th[align="right"] { text-align: right; }
+table td, .table > tbody > tr > td { padding: 8px 10px; border-top: none; border-bottom: 1px solid #ccc; }
+table tbody tr:nth-child(odd) { background-color: #f0f0f0; }
+table tbody tr:nth-child(even) { background-color: #fff; }
+
+/* Figures, notes, folded blocks, tabs */
+.toc-content img { max-width: 100%; border: 1px solid #ececec; border-radius: 4px; }
+.note {
+  margin: 20px 0;
+  padding: 10px 18px;
+  background-color: #f3f6fa;
+  border-left: 5px solid #63a0e1;
+  border-radius: 0 5px 5px 0;
+}
+details {
+  margin: 18px 0;
+  padding: 10px 16px;
+  background-color: #f3f6fa;
+  border: 1px solid #dce6f0;
+  border-radius: 5px;
+}
+details > summary { cursor: pointer; font-weight: 600; color: #2879d0; }
+details[open] > summary { margin-bottom: 8px; }
+.nav-tabs { margin-top: 16px; border-bottom: 2px solid #dce6f0; }
+.nav-tabs > li > a { padding: 8px 16px; font-weight: 600; color: #777; border: none; border-radius: 0; }
+.nav-tabs > li > a:hover { background-color: #f3f6fa; border: none; }
+.nav-tabs > li.active > a,
+.nav-tabs > li.active > a:hover,
+.nav-tabs > li.active > a:focus {
+  color: #2e7bcf;
+  background-color: transparent;
+  border: none;
+  border-bottom: 3px solid #2e7bcf;
+}
+
+.toc-content blockquote {
+  margin: 14px 0;
+  padding: 8px 18px;
+  font-size: inherit;
+  color: #555;
+  background-color: #f3f6fa;
+  border-left: 5px solid #63a0e1;
+  border-radius: 0 5px 5px 0;
+}
+.toc-content blockquote p { margin: 4px 0; }
+
+/* Overview of the parts */
+.roadmap { display: flex; flex-wrap: wrap; gap: 14px; margin: 26px 0 8px; }
+.roadmap a.step {
+  flex: 1 1 180px;
+  display: block;
+  padding: 16px 16px 14px;
+  color: #555;
+  background-color: #fff;
+  border: 1px solid #dce6f0;
+  border-top: 4px solid #63a0e1;
+  border-radius: 5px;
+  text-decoration: none;
+}
+.roadmap a.step:hover { box-shadow: 0 3px 10px rgba(46, 123, 207, 0.18); }
+.roadmap .num {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 8px;
+  line-height: 28px;
+  text-align: center;
+  font-weight: 700;
+  color: #fff;
+  background-color: #2e7bcf;
+  border-radius: 50%;
+}
+.roadmap .name { display: block; margin-bottom: 4px; font-weight: 700; color: #474747; }
+.roadmap .what { display: block; font-size: 14px; line-height: 1.45; }
+
+@media (min-width: 768px) {
+  .toc-content { padding-left: 46px; padding-right: 24px; }
+}
+@media (max-width: 767px) {
+  .section.level1 > h1:before, .section.level2 > h2:before { content: none; }
+}
+```
+
+This tutorial accompanies the article
+
+> Luo, X., Siepe, B. S., Liu, Y., Li, J., Jin, Z., Xu, Q., Lin, D., Hu, Y., Liu, H., Wang, S. B., & Bringmann, L. F. (2026). More than choosing a model: A decision framework for prediction modeling with ecological momentary assessment data [Manuscript in preparation].
+
+It walks through the decision framework of the article with one public dataset, from the raw data to the evaluation of the predictions. All steps use the functions in the folder `R/` of the repository. The results in the article were produced with the same functions.
+
+The tutorial has four parts. Click on a part to go to it.
+
+```{=html}
+<div class="roadmap">
+<a class="step" href="#prepare"><span class="num">1</span><span class="name">Prepare the data</span><span class="what">Read the data, screen the persons and build the features.</span></a>
+<a class="step" href="#train"><span class="num">2</span><span class="name">Train and validate</span><span class="what">Three training scenarios, each with its own way of validation.</span></a>
+<a class="step" href="#evaluate"><span class="num">3</span><span class="name">Evaluate within persons</span><span class="what">Look at the predictions within persons on three aspects.</span></a>
+<a class="step" href="#own-data"><span class="num">4</span><span class="name">Use your own data</span><span class="what">What to change to run the same steps on another dataset.</span></a>
+</div>
+```
+
+# Getting started {#start}
+
+## What the tutorial covers
+
+The dataset is the one of Rowland and Wenzel (2020), called Rowland in the article. It has 240 scheduled occasions per person, the longest series of the 13 datasets, and the article uses it for the within-person evaluation.
+
+In the framework, the decisions on training are made at four levels. These are the person level (predictions for the same persons or for new persons), the time level (a model that is frozen or updated during use), the predictor level (with or without the past values of the outcome, called the outcome history) and the outcome level (the forecast horizon). The article combines the first three levels into six representative training scenarios (Table 2 of the article). The tutorial runs three of them, with predictions for the next occasion. Each of the three is validated in a different way, and each way has one function.
+
+| Scenario | Persons (same or new) | Time (frozen or updated) | Predictors (outcome history or not) | Validation | Function |
+|--|----|----|----|-----|-----|
+| A | Same persons | Frozen | Not included | Repeated holdout | `repeated_holdout()` |
+| D | Same persons | Updated | Included | Rolling forward | `rolling_forward()` |
+| N1 | New persons | Frozen | Not included | Person-blocked cross-validation | `person_blocked_cv()` |
+
+A and D are the two ends of the same-person scenarios. In A, the model receives no new values of the outcome and stays as it was trained. In D, the model receives the recent values of the outcome and is retrained at every occasion. The other three scenarios (B, C and N2) and the other forecast horizons and update frequencies of the article are run with the same three functions (see [Other conditions](#other)).
+
+## Setup
+
+The functions are loaded from the folder `R/`. The analyses were run in R 4.5.1. The packages are listed in the README of the repository, and their versions are recorded in `renv.lock` and at the end of this page.
+
+```{r functions}
+for (file in c("prepare_data.R", "features.R", "models.R", "tuning.R",
+               "validation.R", "baselines.R", "metrics.R", "plotting.R")) {
+  source(file.path("R", file))
+}
+library(knitr)
+```
+
+Some of the models need many hours on this dataset. The setting below lists the models that are fitted when the tutorial is rendered. These are the seven models with short run times, which include the best model of each family in scenarios A and D. The predictions of the other models are read from `predictions/analysis1/analysis1_Rowland.csv`, where the predictions of all models are stored.
+
+```{r settings}
+models_to_run <- c("idio_gtb", "idio_bart",
+                   "nomo_lm", "nomo_gam", "nomo_gtb",
+                   "lmm", "gamm")
+n_cores <- 1
+```
+
+With these settings, rendering takes about five hours on one core, most of it for scenario D. To fit other models, add their names to `models_to_run`. With `n_cores` above 1, the fits are spread over several cores (not on Windows), and the results stay the same. The three long steps save their results on your computer in a new folder `tutorial/cache/`, so a second rendering is fast.
+
+<details>
+<summary>Run times of all models</summary>
+
+Approximate run times on one core, taken from the runs for the article.
+
+| Model | A (five cut points) | D (96 updates) | N1 (five folds) |
+|------|----|----|----|
+| Idio GTB, Nomo LM, Nomo GTB, LMM, GAMM | under 2 minutes together | about 12 minutes together | under 1 minute together |
+| Nomo GAM | 2 minutes | 1.1 hours | 3 minutes |
+| Idio BART | 12 minutes | 3.0 hours | not applicable |
+| Idio RF | 8 minutes | 2.6 hours | not applicable |
+| Nomo BART | 4 minutes | 1.5 hours | 20 minutes |
+| BoostMERT | 8 minutes | 4.6 hours | 37 minutes |
+| Nomo RF | 32 minutes | 16 hours | 2.8 hours |
+| ML-BART | 2.0 hours | 48 hours | 9 hours |
+| MERF | 5.1 hours | 168 hours | 37 hours |
+
+The seeds are fixed in the code, so a model that is fitted again gives the stored predictions again. The one exception is ML-BART, whose sampler gives slightly different predictions on different systems.
+
+</details>
+
+<details>
+<summary>Helper functions of this tutorial</summary>
+
+These small functions keep the code below short. They save the results of the long steps, add the stored predictions of the models that were not fitted here, compute the metrics of a scenario with the functions in `R/metrics.R`, and draw the tables and figures.
+
+```{r helpers}
+stored <- fread("predictions/analysis1/analysis1_Rowland.csv",
+                colClasses = list(character = "person_id"))
+keys <- c("person_id", "occasion", "split")
+family_of <- setNames(model_table$family, model_table$model)
+
+# Run a long step once and read its result from tutorial/cache/ afterwards
+cached <- function(file, expression) {
+  path <- file.path("tutorial", "cache", file)
+  if (file.exists(path)) {
+    return(readRDS(path))
+  }
+  dir.create(dirname(path), showWarnings = FALSE)
+  saveRDS(expression, path)
+  readRDS(path)
+}
+
+# Add the models that were not fitted here from the stored predictions
+complete_with_stored <- function(table, scenario_label, models = model_table$model) {
+  table[, person_id := as.character(person_id)]
+  from_file <- setdiff(models, names(table))
+  if (length(from_file) > 0) {
+    table[stored[scenario == scenario_label], on = keys,
+          (from_file) := mget(paste0("i.", from_file))]
+  }
+  table
+}
+
+# Largest difference between the predictions fitted here and the stored ones
+compare_with_stored <- function(table, scenario_label) {
+  fitted_here <- intersect(models_to_run, names(table))
+  both <- merge(table, stored[scenario == scenario_label], by = keys,
+                suffixes = c("", "_stored"))
+  data.frame(
+    model = model_labels[fitted_here],
+    predictions = sapply(fitted_here, function(m) sum(!is.na(both[[m]]))),
+    largest_difference = sapply(fitted_here, function(m) {
+      max(abs(both[[m]] - both[[paste0(m, "_stored")]]), na.rm = TRUE)
+    }),
+    row.names = NULL
+  )
+}
+
+# RMSE at the sample and the person level, relative RMSE and mixed-effects
+# advantage of one scenario. scenario_number is the position of the scenario
+# in Table 2 of the article. It sets the seed of the bootstrap as in the article.
+score <- function(table, cut_occasions, baseline, scenario_number,
+                  models = model_table$model) {
+  mixed <- intersect(models, model_table$model[model_table$family == "mixed-effects"])
+  sums <- sum_squared_errors(table, cut_occasions, c(models, baseline))
+  sample <- add_relative_rmse(sample_rmse(sums), models, by = "scenario")
+  person <- add_relative_rmse(person_rmse(sums), models, by = c("scenario", "person_id"))
+  advantage <- mixed_effects_advantage(
+    sums, sample, person,
+    mixed = mixed, nonmixed = setdiff(models, mixed), baseline = baseline,
+    seed = bootstrap_seed + scenario_number
+  )
+  list(sample = sample, person = person, advantage = advantage,
+       models = models, baseline = baseline)
+}
+
+# Models of a scenario in the order of the figures, followed by the baseline
+shown_models <- function(scores) {
+  c(intersect(model_order, scores$models), scores$baseline)
+}
+axis_labels <- function(models) {
+  ifelse(models %in% names(baseline_labels), "Baseline", model_labels[models])
+}
+family_or_baseline <- function(models) {
+  family <- ifelse(models %in% names(baseline_labels), "baseline", family_of[models])
+  factor(family, levels = family_levels)
+}
+family_names <- c(idiographic = "Idiographic", `mixed-effects` = "Mixed-effects",
+                  nomothetic = "Nomothetic", baseline = "Baseline")
+table_labels <- gsub(" ", "\u00a0", c(model_labels, baseline_labels))
+
+show_rmse <- function(scores) {
+  shown <- shown_models(scores)
+  sample <- scores$sample[match(shown, model)]
+  person <- scores$person[, .(rmse = stats::median(rmse),
+                              relative_rmse = stats::median(relative_rmse, na.rm = TRUE)),
+                          by = model][match(shown, model)]
+  kable(data.frame(
+    Model = table_labels[shown],
+    `Fitted here` = ifelse(shown %in% models_to_run, "yes",
+                           ifelse(shown %in% scores$models, "no", "")),
+    `RMSE, sample level` = sample$rmse,
+    `Relative RMSE, sample level` = sample$relative_rmse,
+    `RMSE, person level` = person$rmse,
+    `Relative RMSE, person level` = person$relative_rmse,
+    check.names = FALSE
+  ), digits = 3, row.names = FALSE)
+}
+
+show_advantage <- function(scores) {
+  result <- scores$advantage
+  kable(data.frame(
+    `Compared with` = c("Best model of the other families", "Baseline"),
+    `Best mixed-effects model` = table_labels[result$mixed_model],
+    Comparator = table_labels[result$comparator],
+    `Advantage (%)` = result$advantage_pct,
+    `95% interval` = sprintf("%.2f\u00a0to\u00a0%.2f", result$ci_lower, result$ci_upper),
+    `Persons mixed better (%)` = 100 * result$share_persons_mixed_better,
+    check.names = FALSE
+  ), digits = c(0, 0, 0, 2, 0, 0), row.names = FALSE)
+}
+
+theme_tutorial <- theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank(), legend.position = "top",
+        plot.title = element_text(size = 10, face = "bold"))
+
+plot_rmse <- function(scores) {
+  shown <- shown_models(scores)
+  rows <- scores$sample[model %in% shown]
+  rows[, family := family_or_baseline(model)]
+  rows[, label := factor(axis_labels(model), levels = axis_labels(shown))]
+  ggplot(rows, aes(label, relative_rmse, colour = family)) +
+    geom_hline(yintercept = 1, colour = "grey60", linewidth = 0.3) +
+    geom_point(size = 2.2) +
+    scale_colour_manual(values = family_colours, labels = family_names, name = NULL) +
+    labs(x = NULL, y = "Relative RMSE, sample level") +
+    theme_tutorial +
+    theme(axis.text.x = element_text(angle = 40, hjust = 1))
+}
+
+plot_person_rmse <- function(scores) {
+  shown <- shown_models(scores)
+  rows <- scores$person[model %in% shown & is.finite(relative_rmse)]
+  rows[, family := family_or_baseline(model)]
+  rows[, label := factor(axis_labels(model), levels = axis_labels(shown))]
+  ggplot(rows, aes(label, relative_rmse, fill = family)) +
+    geom_hline(yintercept = 1, colour = "grey60", linewidth = 0.3) +
+    geom_boxplot(outlier.shape = NA, linewidth = 0.3, width = 0.7, alpha = 0.85) +
+    scale_fill_manual(values = family_colours, labels = family_names, name = NULL) +
+    coord_cartesian(ylim = c(0.8, 1.7)) +
+    labs(x = NULL, y = "Relative RMSE, person level") +
+    theme_tutorial +
+    theme(axis.text.x = element_text(angle = 40, hjust = 1))
+}
+
+plot_aspect <- function(within_person, metric, title, limits, breaks,
+                        line_at = NULL, percent = FALSE) {
+  rows <- within_person[is.finite(get(metric))]
+  rows[, value := pmin(pmax(get(metric), limits[1]), limits[2])]
+  plot <- ggplot(rows, aes(scenario, value, colour = family))
+  if (!is.null(line_at)) {
+    plot <- plot + geom_hline(yintercept = line_at, colour = "grey50", linetype = "dashed")
+  }
+  plot +
+    geom_point(size = 0.5, alpha = 0.5,
+               position = position_jitter(width = 0.15, height = 0, seed = 1)) +
+    geom_boxplot(fill = NA, outlier.shape = NA, width = 0.5) +
+    facet_wrap(~family, labeller = as_labeller(family_names)) +
+    scale_colour_manual(values = family_colours, guide = "none") +
+    scale_y_continuous(breaks = breaks,
+                       labels = if (percent) function(x) paste0(100 * x, "%") else waiver()) +
+    coord_cartesian(ylim = limits) +
+    labs(x = "Scenario", y = NULL, title = title) +
+    theme_tutorial
+}
+
+plot_persons <- function(series) {
+  ggplot(series, aes(occasion)) +
+    geom_hline(aes(yintercept = threshold_high), linetype = "dashed", colour = "grey20") +
+    geom_hline(aes(yintercept = threshold_low), linetype = "dotted", colour = "grey20") +
+    geom_line(aes(y = y_obs), colour = "grey70") +
+    geom_point(aes(y = y_obs), colour = "grey70", size = 0.5) +
+    geom_line(aes(y = predicted), colour = family_colours[["mixed-effects"]]) +
+    facet_grid(person ~ scenario) +
+    labs(x = "Occasion", y = "Depressed (0 to 100)") +
+    theme_tutorial
+}
+```
+
+</details>
+
+# 1. Prepare the data {#prepare}
+
+## Read the data
+
+The data come from the openESM database (Siepe et al., 2026), where the dataset has the identifier 0006. The `openesm` package downloads a dataset by its identifier. The versions of the data and of the metadata are fixed, so the tutorial always reads the same files.
+
+```{r read-data}
+library(openesm)
+rowland <- get_dataset("0006", version = "1.0.0", metadata_version = "2.0.0")
+raw <- as.data.frame(rowland$data)
+head(raw, 4)
+```
+
+Each row is one prompt of one person. The study had six prompts per day on 40 days, which gives 240 scheduled occasions per person. The eight items are momentary ratings of affect from 0 to 100.
+
+<details>
+<summary>How to cite these data</summary>
+
+openESM asks users to cite the original article, the database and the versions of the data and metadata.
+
+- Rowland, Z., & Wenzel, M. (2020). Mindfulness and affect-network density: Does mindfulness facilitate disengagement from affective experiences in daily life? *Mindfulness, 11*(5), 1253-1266. https://doi.org/10.1007/s12671-020-01335-4
+- Siepe, B. S., Haslbeck, J. M. B., Kloft, M., Büchner, A., Zhang, Y., Fried, E. I., & Heck, D. W. (2026). Introducing openESM: A database of openly available experience sampling datasets. *Behavior Research Methods, 58*(8), Article 240.
+- openESM dataset 0006, version 1.0.0, metadata version 2.0.0.
+
+</details>
+
+## Screen the persons and build the features
+
+The functions need a person identifier and the scheduled occasion, counted from the start of the study. A missed prompt keeps its place, so the occasion follows the study schedule. The outcome is the item `depressed`, and the other seven items are the predictors.
+
+```{r variables}
+prompts_per_day <- 6
+n_occasions <- 240
+raw$occasion <- (raw$day - 1) * prompts_per_day + raw$beep
+
+outcome <- "depressed"
+predictors <- c("happy", "excited", "relaxed", "satisfied", "angry", "anxious", "sad")
+```
+
+`prepare_data()` then does the whole preparation in one call. It screens the persons, builds the features, marks the prediction targets and sets up the cut points and person folds for the validation. Whether the outcome history is among the predictors is decided here. Scenarios A and N1 leave it out.
+
+```{r prepare-a}
+prepared_a <- prepare_data(
+  raw, person = "id", occasion = "occasion", outcome = outcome,
+  predictors = predictors, n_occasions = n_occasions,
+  prompts_per_day = prompts_per_day, outcome_history = FALSE,
+  label = "Rowland_&_Wenzel_2020"
+)
+```
+
+::: {.note}
+The label of the dataset enters the random seeds. Here it is the name the dataset had when the results for the article were produced, so the predictions below are the same as the stored ones.
+:::
+
+A person is retained with an observed outcome at 50% or more of the scheduled occasions, at least 15 prediction targets, and an outcome that is not constant. A prediction target is an occasion at which the outcome is observed and all features can be computed. Of the 125 persons in the file, 112 remain (`prepared_a$screening`).
+
+```{r screening, echo = FALSE}
+kable(prepared_a$screening, col.names = c("Step", "Persons remaining"))
+```
+
+`describe_prepared_data(prepared_a)` gives the values of the Rowland row in Table 1 of the article.
+
+```{r table1, echo = FALSE}
+kable(describe_prepared_data(prepared_a),
+      col.names = c("Persons", "Occasions per person", "Prompts per day", "Usable targets",
+                    "Predictors", "ICC", "Missing (%)", "Window length K"))
+```
+
+## What the features are
+
+All features of a target occasion are computed from the K occasions before it, so they only use information that is available when the prediction is made. K depends on the number of prompts per day. With six prompts per day it is 6, one day.
+
+Each predictor gives three features, its latest value, its mean over the window and its standard deviation over the window. One more covariate gives the person's progress through the study. With seven predictors this makes 22 features.
+
+```{r features}
+head(prepared_a$feature_names, 6)
+```
+
+The rows below are taken from `prepared_a$data` and show the first person around the start of the second day. The first six occasions have no complete window before them and cannot be targets. The features of occasion 7 summarise occasions 1 to 6.
+
+```{r feature-example, echo = FALSE}
+first_person <- prepared_a$data$person_id[1]
+example <- prepared_a$data[prepared_a$data$person_id == first_person &
+                             prepared_a$data$occasion %in% 5:10, ]
+kable(example[, c("occasion", "outcome", "happy_latest", "happy_mean", "happy_sd", "target")],
+      row.names = FALSE, digits = 1)
+```
+
+Missing predictor values are carried forward from the person's last observed value across gaps of at most K occasions. Longer gaps stay missing. The outcome as a prediction target is never filled in.
+
+## Add the outcome history
+
+In scenario D the recent values of the outcome are among the predictors. With `outcome_history = TRUE`, the latest value, the window mean and the window standard deviation of the outcome are added, which gives 25 features.
+
+```{r prepare-d}
+prepared_d <- prepare_data(
+  raw, person = "id", occasion = "occasion", outcome = outcome,
+  predictors = predictors, n_occasions = n_occasions,
+  prompts_per_day = prompts_per_day, outcome_history = TRUE,
+  label = "Rowland_&_Wenzel_2020"
+)
+setdiff(prepared_d$feature_names, prepared_a$feature_names)
+```
+
+# 2. Train and validate {#train}
+
+## The models and how they are compared
+
+The models of the article combine three model families with five learners, which gives 15 models. Nomothetic models fit one model to all persons. Idiographic models fit a separate model to each person. Mixed-effects models add a random intercept per person to a function shared by all persons. The idiographic linear and additive models could not be estimated in most datasets, so the comparisons include the other 13 models.
+
+<details>
+<summary>The 13 models and their tuning</summary>
+
+```{r models, echo = FALSE}
+kable(data.frame(
+  Name = model_table$model,
+  Label = model_labels[model_table$model],
+  Family = model_table$family,
+  Tuned = ifelse(model_table$tuned, "yes", "no")
+), row.names = FALSE)
+```
+
+The tree ensembles have two tuned settings with two values each. For the same persons, the last 20% of the training window is a validation block. Every combination is fitted on the targets before the block, the combination with the lowest RMSE on the block is selected, and the model is refitted on the full training set. The idiographic models are tuned for each person separately. For example, gradient tree boosting has these four combinations.
+
+```{r grid}
+tuning_grid("nomo_gtb", n_features = length(prepared_a$feature_names))
+```
+
+</details>
+
+The models are compared by their RMSE on the test set, with the following metrics.
+
+- **RMSE at the sample level.** The error over all persons and test occasions of a test window together, averaged over the test windows.
+- **RMSE at the person level.** The RMSE of each person, computed in every test window in which the person has at least five test occasions and averaged over these windows.
+- **Relative RMSE.** A model's RMSE divided by that of the best model, so that 1 marks the best model. At the person level, this is the best model for the same person.
+- **Mixed-effects advantage.** The RMSE of a comparator divided by the RMSE of the best mixed-effects model, minus 1, in percent. The comparator is the best model of the other two families or the baseline of the scenario. The 95% interval comes from a bootstrap that resamples persons.
+
+## Scenario A: a frozen model for the same persons {#scenario-a}
+
+In scenario A the outcome is assessed only in the training period. During use, the predictions rest on the other items, and the model stays as it was trained.
+
+A frozen model for the same persons is validated by **repeated holdout**. Each person's series is cut at an occasion. The model is trained on the targets up to the cut point and tested on the targets after it, so the temporal order of the observations is preserved. This is repeated at five cut points, and the results are averaged.
+
+```{r cuts, echo = FALSE}
+targets_a <- prepared_a$data[prepared_a$data$target, ]
+kable(data.frame(
+  `Cut point` = paste0(100 * cut_proportions, "%"),
+  `Cut occasion` = prepared_a$cut_occasions,
+  `Training targets` = sapply(prepared_a$cut_occasions, function(cut) sum(targets_a$occasion <= cut)),
+  `Test targets` = sapply(prepared_a$cut_occasions, function(cut) sum(targets_a$occasion > cut)),
+  check.names = FALSE
+))
+```
+
+`repeated_holdout()` trains and tests the models at the five cut points. `as_prediction_table()` then puts the predictions of the models side by side, in the layout of the files in `predictions/`.
+
+```{r run-a}
+run_a <- cached(
+  "scenario_a.rds",
+  repeated_holdout(prepared_a, models_to_run, cores = n_cores)
+)
+
+table_a <- as_prediction_table(run_a, "Rowland", "A")
+table_a <- complete_with_stored(table_a, "A")
+```
+
+Each scenario has a baseline, a simple prediction that uses the same outcome information as the models. In A the outcome is not assessed during use, so the baseline is each person's mean of the outcome in the training period.
+
+```{r score-a}
+table_a$baseline_train_mean <- baseline_train_mean(prepared_a, table_a)
+score_a <- score(table_a, prepared_a$cut_occasions, "baseline_train_mean",
+                 scenario_number = 1)
+```
+
+### Results {.tabset}
+
+#### Sample level
+
+```{r figure-a, echo = FALSE, fig.width = 6.5, fig.height = 3}
+plot_rmse(score_a)
+```
+
+Each point is the relative RMSE of one model, and the grey point is the baseline of the scenario.
+
+#### Person level
+
+```{r figure-person-a, echo = FALSE, fig.width = 6.5, fig.height = 3}
+plot_person_rmse(score_a)
+```
+
+Boxes show the median and the interquartile range over persons, and the whiskers extend to 1.5 times the interquartile range. Points beyond the whiskers are not shown. The grey box is the baseline of the scenario.
+
+#### RMSE table
+
+```{r rmse-a, echo = FALSE}
+show_rmse(score_a)
+```
+
+The person-level columns give the median over persons.
+
+#### Mixed-effects advantage
+
+```{r advantage-a, echo = FALSE}
+show_advantage(score_a)
+```
+
+Persons mixed better is the percentage of persons for whom the best mixed-effects model has the lower RMSE.
+
+#### Stored predictions
+
+The table gives the largest difference between the predictions fitted here and the stored predictions of the same models. The stored predictions are rounded to six decimals, so differences up to that size are expected. A model that cannot be fitted would give missing predictions, which did not happen here (`r nrow(attr(run_a, "failures"))` failed fits).
+
+```{r compare-a, echo = FALSE}
+kable(compare_with_stored(table_a, "A"), digits = 7, format.args = list(scientific = FALSE),
+      col.names = c("Model", "Predictions", "Largest difference"))
+```
+
+### {.unlisted .unnumbered}
+
+The best model is a mixed-effects model (`r model_labels[[score_a$advantage$mixed_model[1]]]`). Its advantage over the best model of the other families is `r sprintf("%.1f", score_a$advantage$advantage_pct[1])`%, and the interval does not include zero. At the person level, it has the lower RMSE for `r sprintf("%.0f", 100 * score_a$advantage$share_persons_mixed_better[1])`% of the persons. In the article, a mixed-effects model was the best model in scenario A in 12 of the 13 datasets, with a median advantage of 4.6%.
+
+## Scenario D: an updated model with outcome history {#scenario-d}
+
+In scenario D the outcome keeps being assessed during use. Its recent values enter the predictors, and the model is retrained as new data come in.
+
+An updated model is validated by **rolling forward** with an expanding window, which mimics how the model is used. The model is first trained on the targets up to the 60% cut point and predicts the next occasion. Then the training window grows by one occasion, the settings are tuned again, the model is refitted, and it predicts the following occasion. Here this gives `r n_occasions - prepared_d$cut_occasions[1]` updates and one chain of predictions per person.
+
+```{r run-d}
+run_d <- cached(
+  "scenario_d.rds",
+  rolling_forward(prepared_d, models_to_run, cores = n_cores)
+)
+
+table_d <- as_prediction_table(run_d, "Rowland", "D", update_frequency = "every_occasion")
+table_d <- complete_with_stored(table_d, "D")
+```
+
+The outcome is now observed during use, so the baseline can use its recent values. It is the mean of the person's outcome over the K occasions before the target (the window mean). The chain of predictions is scored on the same five test windows as in scenario A, so the two scenarios share their test occasions.
+
+```{r score-d}
+table_d$baseline_window_mean <- baseline_window_mean(prepared_d, table_d)
+score_d <- score(table_d, prepared_d$cut_occasions, "baseline_window_mean",
+                 scenario_number = 4)
+```
+
+### Results {.tabset}
+
+#### Sample level
+
+```{r figure-d, echo = FALSE, fig.width = 6.5, fig.height = 3}
+plot_rmse(score_d)
+```
+
+Each point is the relative RMSE of one model, and the grey point is the baseline of the scenario.
+
+#### Person level
+
+```{r figure-person-d, echo = FALSE, fig.width = 6.5, fig.height = 3}
+plot_person_rmse(score_d)
+```
+
+Boxes show the median and the interquartile range over persons, and the whiskers extend to 1.5 times the interquartile range. Points beyond the whiskers are not shown. The grey box is the baseline of the scenario.
+
+#### RMSE table
+
+```{r rmse-d, echo = FALSE}
+show_rmse(score_d)
+```
+
+The person-level columns give the median over persons.
+
+#### Mixed-effects advantage
+
+```{r advantage-d, echo = FALSE}
+show_advantage(score_d)
+```
+
+Persons mixed better is the percentage of persons for whom the best mixed-effects model has the lower RMSE.
+
+#### Stored predictions
+
+The table gives the largest difference between the predictions fitted here and the stored predictions of the same models.
+
+```{r compare-d, echo = FALSE}
+kable(compare_with_stored(table_d, "D"), digits = 7, format.args = list(scientific = FALSE),
+      col.names = c("Model", "Predictions", "Largest difference"))
+```
+
+### {.unlisted .unnumbered}
+
+With the outcome history and updating, the best models have a lower RMSE than in scenario A, and the three families are close to each other. The advantage of the best mixed-effects model over the best model of the other families is `r sprintf("%.1f", score_d$advantage$advantage_pct[1])`%, and its interval includes zero. The article reports a similarly small advantage for scenario D across the 13 datasets (a median of 0.8%).
+
+## Scenario N1: a model for new persons {#scenario-n1}
+
+In scenario N1 the model is trained on one sample and applied to persons who are not in it. Nothing is known about a new person at the start, so the model is frozen, and the predictions rest on the other items.
+
+A model for new persons is validated by **person-blocked cross-validation**. The persons are divided into five folds. Each fold serves once as the test persons, and the model is trained on the persons of the other four folds. All occasions of a person stay together. Otherwise the model could learn a test person's characteristics during training, and the accuracy would overestimate how well the model predicts for a truly new person.
+
+::: {.note}
+Four points are specific to new persons.
+
+- The tuned settings are chosen with a second person-blocked cross-validation among the training persons only (nested cross-validation).
+- Idiographic models need data of the person and cannot be used. The comparison has five nomothetic and five mixed-effects models.
+- A mixed-effects model cannot estimate the random intercept of a new person. It predicts with the function shared by all persons.
+- The baseline cannot use the person's own outcome. It is the grand mean of the outcome across the training persons.
+:::
+
+`person_blocked_cv()` runs the outer and the inner folds. `prepare_data()` has already assigned the folds, balanced on the persons' mean outcome.
+
+```{r run-n1}
+models_new <- model_table$model[model_table$family != "idiographic"]
+models_to_run_new <- intersect(models_to_run, models_new)
+run_n1 <- cached(
+  "scenario_n1.rds",
+  person_blocked_cv(prepared_a, models_to_run_new, cores = n_cores)
+)
+
+table_n1 <- as_prediction_table(run_n1, "Rowland", "N1")
+table_n1 <- complete_with_stored(table_n1, "N1", models_new)
+table_n1$baseline_grand_mean <- baseline_grand_mean(prepared_a, table_n1)
+score_n1 <- score(table_n1, prepared_a$cut_occasions, "baseline_grand_mean",
+                  scenario_number = 5, models = models_new)
+```
+
+### Results {.tabset}
+
+#### Sample level
+
+```{r figure-n1, echo = FALSE, fig.width = 6.5, fig.height = 3}
+plot_rmse(score_n1)
+```
+
+Each point is the relative RMSE of one model, and the grey point is the baseline of the scenario.
+
+#### Person level
+
+```{r figure-person-n1, echo = FALSE, fig.width = 6.5, fig.height = 3}
+plot_person_rmse(score_n1)
+```
+
+Boxes show the median and the interquartile range over persons, and the whiskers extend to 1.5 times the interquartile range. Points beyond the whiskers are not shown. The grey box is the baseline of the scenario.
+
+#### RMSE table
+
+```{r rmse-n1, echo = FALSE}
+show_rmse(score_n1)
+```
+
+The person-level columns give the median over persons.
+
+#### Mixed-effects advantage
+
+```{r advantage-n1, echo = FALSE}
+show_advantage(score_n1)
+```
+
+Persons mixed better is the percentage of persons for whom the best mixed-effects model has the lower RMSE.
+
+#### Stored predictions
+
+The table gives the largest difference between the predictions fitted here and the stored predictions of the same models.
+
+```{r compare-n1, echo = FALSE}
+kable(compare_with_stored(table_n1, "N1"), digits = 7, format.args = list(scientific = FALSE),
+      col.names = c("Model", "Predictions", "Largest difference"))
+```
+
+### {.unlisted .unnumbered}
+
+The best model is a nomothetic model (`r model_labels[[score_n1$advantage$comparator[1]]]`), and the advantage of the best mixed-effects model over it is `r sprintf("%.1f", score_n1$advantage$advantage_pct[1])`%. In the article, a nomothetic model was the best model for new persons in all 13 datasets.
+
+## Other conditions {#other}
+
+The article has three more training scenarios (B, C and N2). For its second question, it also uses two longer forecast horizons (the next day and three days later) and two lower update frequencies (daily and weekly). All of these conditions are run with the three validation functions shown above, as listed in the table below.
+
+- Whether the outcome history is included is set when the data are prepared (`prepared_a` without it, `prepared_d` with it).
+- The validation function sets whether the model is frozen or updated.
+- The arguments `horizon` and `update_frequency` of `rolling_forward()` set the forecast horizon and the update frequency.
+
+The calls are not run here. The predictions of all conditions and datasets are in the folder `predictions/`.
+
+| Condition | Call |
+|-------|-------------|
+| Scenario B, updated model without outcome history | `rolling_forward(prepared_a, models)` |
+| Scenario C, frozen model with outcome history | `repeated_holdout(prepared_d, models)` |
+| Scenario N2, new persons with outcome history | `person_blocked_cv(prepared_d, models)` |
+| Scenario D, updated daily or weekly | `rolling_forward(prepared_d, models, update_frequency = "daily")` |
+| Scenario D, next day or three days later | `rolling_forward(prepared_d, models, horizon = "next_day")` |
+| Frozen model at a longer horizon | `rolling_forward(prepared_a, models, update_frequency = "none", horizon = "three_days")` |
+
+The next day and three days later are m and 3m occasions ahead, where m is the number of prompts per day. For a forecast h occasions ahead, the features of a target come from the window that ends h occasions before it. Daily and weekly updating refit the model every m and 7m occasions. The baselines of B, C and N2 are the window mean, `baseline_window_mean(prepared_d, table)`.
+
+# 3. Evaluate within persons {#evaluate}
+
+## Three aspects
+
+Part 2 compared the models by a common metric, the RMSE at the sample level and at the person level. This part turns to the evaluation part of the framework and looks at further metrics within persons. The framework distinguishes three aspects of the evaluation, each with its own metrics.
+
+| Aspect | Question | Metric |
+|-|-------|---------|
+| 1 | Do the predictions improve on a simple baseline? | Relative RMSE, the RMSE of the model over the person's test occasions divided by the RMSE of the scenario baseline over the same occasions. A value below 1 means that the model is more accurate than the baseline |
+| 2 | Do the predictions follow the person's ups and downs? | Within-person correlation between predictions and observations |
+| 3 | Do the predictions rise high enough at the high-risk occasions? | Hit rate and false-alarm ratio at a threshold |
+
+For the third aspect, an occasion is high-risk when the observed outcome exceeds the threshold, and a prediction above the threshold is an alarm. The hit rate is the proportion of high-risk occasions with an alarm. The false-alarm ratio is the proportion of alarms at occasions that are not high-risk.
+
+This part follows the third question of the article (Figure 5). It uses the best model of each family in scenarios A and D and the test occasions after the 60% cut point.
+
+## Compute the metrics
+
+The best model of a family is the one with the lowest RMSE in the scenario. With the settings of this tutorial, all six models were fitted above.
+
+```{r best-models}
+best_models <- rbind(score_a$sample, score_d$sample)[
+  model %in% model_table$model,
+  .(model = model[which.min(rmse)]),
+  by = .(scenario, family = family_of[model])
+]
+```
+
+The thresholds are fixed from the training period. The high threshold is the person's mean of the outcome up to the 60% cut point plus one standard deviation. It defines the high-risk occasions. Alarms are counted at the high threshold and at a low threshold, the mean plus half a standard deviation.
+
+```{r thresholds}
+training <- as.data.table(prepared_a$data)[
+  !is.na(outcome) & occasion <= prepared_a$cut_occasions[1],
+  .(train_mean = mean(outcome), train_sd = stats::sd(outcome)),
+  by = .(person_id = as.character(person_id))
+]
+test_rows <- list(
+  A = merge(table_a[split == 60], training, by = "person_id", sort = FALSE),
+  D = merge(table_d, training, by = "person_id", sort = FALSE)
+)
+baseline_of <- c(A = "baseline_train_mean", D = "baseline_window_mean")
+```
+
+`evaluate_within_person()` computes the metrics of the three aspects for one person. It is applied to every person and each of the six models.
+
+```{r within-person}
+within_person <- rbindlist(lapply(seq_len(nrow(best_models)), function(i) {
+  s <- best_models$scenario[i]
+  rows <- copy(test_rows[[s]])
+  rows[, predicted := get(best_models$model[i])]
+  rows[, baseline := get(baseline_of[[s]])]
+  rows <- rows[!is.na(predicted) & !is.na(baseline)]
+  result <- rows[, evaluate_within_person(
+    y_obs, predicted, baseline,
+    threshold_high = train_mean[1] + train_sd[1],
+    threshold_low = train_mean[1] + 0.5 * train_sd[1]
+  ), by = person_id]
+  cbind(scenario = s, family = best_models$family[i], model = best_models$model[i],
+        result)
+}))
+```
+
+The hit rate and the false-alarm ratio of a person follow from these counts. A person without high-risk occasions has no hit rate, and a person without alarms has no false-alarm ratio.
+
+```{r person-rates}
+within_person[, hit_rate_high := ifelse(
+  n_high_risk > 0, hits_high / n_high_risk, NA
+)]
+within_person[, false_alarm_ratio_high := ifelse(
+  alarms_high > 0, 1 - hits_high / alarms_high, NA
+)]
+```
+
+## What the three aspects show
+
+The table gives the median over persons for the first two aspects. For the third aspect, the hits and alarms are pooled over persons. These are the values of Figure 5 in the article.
+
+```{r within-summary, echo = FALSE}
+within_summary <- within_person[, .(
+  relative_rmse = stats::median(relative_rmse),
+  below_baseline = 100 * mean(relative_rmse < 1),
+  r = stats::median(r, na.rm = TRUE),
+  hit_rate_high = 100 * sum(hits_high) / sum(n_high_risk),
+  false_alarm_ratio_high = 100 * (1 - sum(hits_high) / sum(alarms_high)),
+  hit_rate_low = 100 * sum(hits_low) / sum(n_high_risk),
+  false_alarm_ratio_low = 100 * (1 - sum(hits_low) / sum(alarms_low))
+), by = .(scenario, model = gsub(" ", "\u00a0", model_labels[model]), family)]
+kable(
+  within_summary[order(scenario, family), !"family"], digits = c(0, 0, 2, 0, 2, 0, 0, 0, 0),
+  col.names = c("Scenario", "Model", "Relative RMSE", "Below baseline (%)", "r",
+                "Hit rate, high (%)", "False alarms, high (%)",
+                "Hit rate, low (%)", "False alarms, low (%)")
+)
+```
+
+```{r figure-aspects, echo = FALSE, fig.width = 8, fig.height = 6.2}
+cowplot::plot_grid(
+  plot_aspect(within_person, "relative_rmse", "First aspect: relative RMSE",
+              limits = c(0.4, 1.6), breaks = seq(0.4, 1.6, 0.2), line_at = 1),
+  plot_aspect(within_person, "r", "Second aspect: within-person correlation",
+              limits = c(-0.4, 1), breaks = seq(-0.4, 1, 0.2), line_at = 0),
+  plot_aspect(within_person, "hit_rate_high", "Third aspect: hit rate",
+              limits = c(0, 1), breaks = seq(0, 1, 0.25), percent = TRUE),
+  plot_aspect(within_person, "false_alarm_ratio_high", "Third aspect: false-alarm ratio",
+              limits = c(0, 1), breaks = seq(0, 1, 0.25), percent = TRUE),
+  ncol = 2
+)
+```
+
+Each point is a person, and values outside the plotted range are drawn at its limits. The two panels for the third aspect use the high threshold.
+
+- **First aspect.** The relative RMSE is below 1 for `r sprintf("%.0f", min(within_summary$below_baseline))`% to `r sprintf("%.0f", max(within_summary$below_baseline))`% of the persons. The predictions improve on the baseline for most persons, although the gain is small (medians of `r sprintf("%.2f", min(within_summary$relative_rmse))` to `r sprintf("%.2f", max(within_summary$relative_rmse))`).
+- **Second aspect.** The within-person correlations are low, with medians of `r sprintf("%.2f", min(within_summary$r))` to `r sprintf("%.2f", max(within_summary$r))`. The predictions follow a person's ups and downs only weakly.
+- **Third aspect.** The predictions rarely rise above the high threshold when the observed outcome does. The hit rates at the high threshold are `r sprintf("%.0f", min(within_summary$hit_rate_high))`% to `r sprintf("%.0f", max(within_summary$hit_rate_high))`%, and `r sprintf("%.0f", min(within_summary$false_alarm_ratio_high))`% to `r sprintf("%.0f", max(within_summary$false_alarm_ratio_high))`% of the alarms are false. A lower threshold for the alarms raises the hit rates (`r sprintf("%.0f", min(within_summary$hit_rate_low))`% to `r sprintf("%.0f", max(within_summary$hit_rate_low))`%) and also the share of false alarms.
+
+::: {.note}
+The three aspects give different pictures of the same predictions. A model can improve on the baseline for most persons and still miss most of the high-risk occasions.
+:::
+
+## Two example persons
+
+The figure shows the observations (grey) and the predictions of the best mixed-effects models (green) for the two persons that Figure 5 uses as examples. The dashed line is the high threshold and the dotted line the low threshold.
+
+```{r figure-persons, echo = FALSE, fig.width = 6.5, fig.height = 3.6}
+example_persons <- c("46", "40")
+mixed_models <- best_models[family == "mixed-effects"]
+series <- rbindlist(lapply(seq_len(nrow(mixed_models)), function(i) {
+  rows <- test_rows[[mixed_models$scenario[i]]][person_id %in% example_persons]
+  rows[, .(
+    person = paste("Person", match(person_id, example_persons)),
+    scenario = paste0(mixed_models$scenario[i], " (", model_labels[mixed_models$model[i]], ")"),
+    occasion, y_obs, predicted = get(mixed_models$model[i]),
+    threshold_high = train_mean + train_sd, threshold_low = train_mean + 0.5 * train_sd
+  )]
+}))
+plot_persons(series)
+
+person_r <- function(person, s) {
+  within_person[person_id == person & scenario == s & family == "mixed-effects"]$r
+}
+```
+
+For Person 1, the predictions follow the longer ups and downs (within-person correlations of `r sprintf("%.2f", person_r("46", "A"))` in A and `r sprintf("%.2f", person_r("46", "D"))` in D), but they rarely rise above the high threshold when the observations do. For Person 2, the predictions stay close to the person's usual level (correlations of `r sprintf("%.2f", person_r("40", "A"))` and `r sprintf("%.2f", person_r("40", "D"))`) and miss the short episodes of high values.
+
+# 4. Use your own data {#own-data}
+
+## What to prepare and change
+
+The steps above carry over to other EMA datasets with a continuous outcome.
+
+| Step | What to do |
+|----|-------------|
+| Formatting the data | One row per person and prompt, with a person identifier, the scheduled occasion counted from the start of the study, the outcome and the predictors. Missed prompts keep their place in the schedule. If the data only have time stamps, derive the occasion from the schedule first |
+| Preparing the data | Set in `prepare_data()` the number of scheduled occasions per person, the number of prompts per day (which sets the window length), whether the outcome history is included, and a label for the dataset, which enters the random seeds. `min_compliance` and `min_targets` change the screening criteria |
+| Choosing the training scenario | Prepare the data with the outcome history if the outcome will be assessed during use. Then use `repeated_holdout()` for a frozen model for the same persons, `rolling_forward()` for an updated model, and `person_blocked_cv()` for new persons |
+| Choosing the models | The names of the models are in `model_table`. Another learner can be added in `R/models.R` with a fitting function, a row in `model_table` and, if its settings are tuned, a tuning grid |
+| Evaluating the predictions | The metrics in `R/metrics.R` work on a prediction table from `as_prediction_table()`. The thresholds of the within-person evaluation can be set to values that are meaningful for the intended use, for example a clinical cutoff |
+
+::: {.note}
+The run time grows with the number of persons, occasions, models and updates. It helps to start with the linear and additive models and one cut point or fold (`cuts = 1`, `folds = 1`) and to add the tree ensembles afterwards. The mixed-effects tree ensembles are the slowest models. For an updated model, a lower update frequency reduces the run time. In the article, weekly updating was about as accurate as updating at every occasion.
+:::
+
+## Session information
+
+<details>
+<summary>R version and packages</summary>
+
+```{r session, echo = FALSE}
+sessionInfo()
+```
+
+</details>

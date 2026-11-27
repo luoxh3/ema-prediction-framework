@@ -1,0 +1,59 @@
+This repository contains code, data and text, which are released under
+different licenses.
+
+
+1. Code
+
+The R code in this repository (the files in R/, analysis/ and the code in
+tutorial/), with the exception of R/boostmert.R, is released under the MIT
+License.
+
+MIT License
+
+Copyright (c) 2026 Xiaohui Luo and co-authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+2. Predictions, tables and text
+
+The files in predictions/, the files in analysis/metrics/ and
+analysis/figures/, and the text of the README files and the tutorial are
+released under the Creative Commons Attribution-NonCommercial 4.0
+International License (CC BY-NC 4.0).
+
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+The observed outcomes in the prediction files come from the original
+datasets. The sources and licenses of the datasets are listed in
+predictions/datasets.csv. Please cite the source publications and, for the
+datasets from openESM, the openESM database when you use these files.
+
+
+3. Third-party code
+
+R/boostmert.R contains functions written by Marie Salditt, Sarah Humberg and
+Steffen Nestler, published at https://osf.io/kuzf6 with the article
+
+Salditt, M., Humberg, S., & Nestler, S. (2023). Gradient tree boosting for
+hierarchical data. Multivariate Behavioral Research, 58(5), 911-937.
+https://doi.org/10.1080/00273171.2022.2146638
+
+This file is included with attribution. It is not covered by the MIT License
+above, and the rights to it remain with its authors.

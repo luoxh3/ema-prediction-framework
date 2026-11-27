@@ -1,0 +1,19 @@
+column,label,type,family,learner,tuned,in_manuscript_comparison,scenarios,note
+idio_rf,Idio RF,model,idiographic,random forest,TRUE,TRUE,A B C D,""
+idio_gtb,Idio GTB,model,idiographic,gradient tree boosting,TRUE,TRUE,A B C D,""
+idio_bart,Idio BART,model,idiographic,BART,TRUE,TRUE,A B C D,""
+nomo_lm,Nomo LM,model,nomothetic,linear model,FALSE,TRUE,A B C D N1 N2,""
+nomo_gam,Nomo GAM,model,nomothetic,generalized additive model,FALSE,TRUE,A B C D N1 N2,""
+nomo_rf,Nomo RF,model,nomothetic,random forest,TRUE,TRUE,A B C D N1 N2,""
+nomo_gtb,Nomo GTB,model,nomothetic,gradient tree boosting,TRUE,TRUE,A B C D N1 N2,""
+nomo_bart,Nomo BART,model,nomothetic,BART,TRUE,TRUE,A B C D N1 N2,""
+lmm,LMM,model,mixed-effects,linear model,FALSE,TRUE,A B C D N1 N2,""
+gamm,GAMM,model,mixed-effects,generalized additive model,FALSE,TRUE,A B C D N1 N2,""
+merf,MERF,model,mixed-effects,random forest,TRUE,TRUE,A B C D N1 N2,""
+boostmert,BoostMERT,model,mixed-effects,gradient tree boosting,TRUE,TRUE,A B C D N1 N2,""
+ml_bart,ML-BART,model,mixed-effects,BART,TRUE,TRUE,A B C D N1 N2,""
+idio_lm,Idio LM,model,idiographic,linear model,FALSE,FALSE,A C,"Fitted only in the five datasets in which the median person had more training targets than coefficients (Kuczynski, Kuppens, Liu, Rowland, Wang). Not part of the comparisons in the article."
+idio_gam,Idio GAM,model,idiographic,generalized additive model,FALSE,FALSE,A C,Fitted only in Rowland. Not part of the comparisons in the article.
+baseline_train_mean,Training-period mean,baseline,,,,TRUE,A (also used in Figure 4),Person's mean of the observed outcome up to the cut point.
+baseline_window_mean,Window mean,baseline,,,,TRUE,B C D N2,"Mean of the person's outcome over the K occasions before the target occasion, with missing values carried forward as in the outcome history features."
+baseline_grand_mean,Grand mean,baseline,,,,TRUE,N1,Mean of the outcome over the usable targets of the training persons of the fold.

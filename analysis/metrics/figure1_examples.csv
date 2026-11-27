@@ -1,0 +1,4 @@
+prediction,aspect,relative_rmse,r,n_above_threshold,hits,alarms,false_alarms
+1,Improves on a simple baseline,0.93221328959333,0.249350522785835,22,0,0,0
+2,Follows the pattern of change,0.81918309170666,0.519045973354129,22,7,8,1
+3,Reaches the amplitude of change,0.52431981499557,0.840723935918919,22,21,21,0

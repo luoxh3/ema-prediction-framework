@@ -1,0 +1,95 @@
+
+Datasets
+--------
+Datasets: 13, persons: 2,283, momentary assessments (usable targets): 107,086
+
+Figure 1, simulated predictions
+-------------------------------
+Prediction 1: relative RMSE 0.93, r = 0.25, 0 of 22 occasions above the threshold reached, 0 of 0 alarms false
+Prediction 2: relative RMSE 0.82, r = 0.52, 7 of 22 occasions above the threshold reached, 1 of 8 alarms false
+Prediction 3: relative RMSE 0.52, r = 0.84, 21 of 22 occasions above the threshold reached, 0 of 21 alarms false
+
+First question. Model families and learners in the six training scenarios
+-------------------------------------------------------------------------
+Datasets in which a mixed-effects model was the best model: A 12, B 9, C 9, D 12
+A: median advantage over the best non-mixed model +4.6% (range -0.01% to +10.2%)
+B: median advantage over the best non-mixed model +0.9% (range -1.18% to +1.6%)
+C: median advantage over the best non-mixed model +0.4% (range -1.33% to +1.6%)
+D: median advantage over the best non-mixed model +0.8% (range -0.45% to +1.7%)
+N1: median advantage over the best non-mixed model -3.1% (range -5.05% to -0.7%)
+N2: median advantage over the best non-mixed model -2.7% (range -6.91% to -1.1%)
+Datasets with an idiographic model as the best model in B: 4
+Datasets with a nomothetic model as the best model in C: 4, in N1: 13, in N2: 13
+Median relative RMSE of the five mixed-effects models in A to D: 1.000 to 1.022
+
+Figure 3, tables above the panels
+---------------------------------
+A, best mixed vs best non-mixed: advantage +4.56% (-0.01 to 10.18), lower in 12/13, significant 10/0
+A, best mixed vs baseline_train_mean: advantage +7.81% (1.54 to 17.20), lower in 13/13, significant 11/0
+B, best mixed vs best non-mixed: advantage +0.87% (-1.18 to 1.61), lower in 9/13, significant 1/0
+B, best mixed vs baseline_window_mean: advantage +3.10% (-0.32 to 9.45), lower in 12/13, significant 10/0
+C, best mixed vs best non-mixed: advantage +0.43% (-1.33 to 1.59), lower in 9/13, significant 5/0
+C, best mixed vs baseline_window_mean: advantage +3.83% (2.06 to 8.31), lower in 13/13, significant 11/0
+D, best mixed vs best non-mixed: advantage +0.84% (-0.45 to 1.75), lower in 12/13, significant 5/0
+D, best mixed vs baseline_window_mean: advantage +4.24% (2.58 to 10.64), lower in 13/13, significant 12/0
+N1, best mixed vs best non-mixed: advantage -3.08% (-5.05 to -0.70), lower in 0/13, significant 0/8
+N1, best mixed vs baseline_grand_mean: advantage +24.22% (8.06 to 34.91), lower in 13/13, significant 13/0
+N2, best mixed vs best non-mixed: advantage -2.73% (-6.91 to -1.09), lower in 0/13, significant 0/12
+N2, best mixed vs baseline_window_mean: advantage +0.12% (-3.82 to 4.02), lower in 8/13, significant 1/1
+
+Figure S1, person level
+-----------------------
+Persons with at least five test occasions in a test window, same-person scenarios: 2,264
+Persons in the new-person scenarios: 2,283
+Persons with Idio BART predictions: 2,196 in A and C, 2,209 in B and D
+A, best mixed vs best non-mixed: persons mixed better 58% (31 to 70), significant 8/1
+A, best mixed vs baseline_train_mean: persons mixed better 54% (44 to 75), significant 6/0
+B, best mixed vs best non-mixed: persons mixed better 47% (40 to 59), significant 0/5
+B, best mixed vs baseline_window_mean: persons mixed better 51% (36 to 62), significant 0/4
+C, best mixed vs best non-mixed: persons mixed better 65% (48 to 72), significant 8/0
+C, best mixed vs baseline_window_mean: persons mixed better 55% (39 to 69), significant 3/3
+D, best mixed vs best non-mixed: persons mixed better 59% (45 to 69), significant 6/0
+D, best mixed vs baseline_window_mean: persons mixed better 56% (42 to 73), significant 3/1
+N1, best mixed vs best non-mixed: persons mixed better 39% (24 to 46), significant 0/11
+N1, best mixed vs baseline_grand_mean: persons mixed better 77% (69 to 93), significant 13/0
+N2, best mixed vs best non-mixed: persons mixed better 37% (33 to 49), significant 0/12
+N2, best mixed vs baseline_window_mean: persons mixed better 53% (46 to 73), significant 1/4
+
+Second question. Forecast horizon and update frequency (Figure 4)
+-----------------------------------------------------------------
+A, next_occasion: median RMSE of the best model relative to the training mean 0.910, median advantage +7.3%
+A, next_day: median RMSE of the best model relative to the training mean 0.958, median advantage +7.4%
+A, three_days: median RMSE of the best model relative to the training mean 0.979, median advantage +6.3%
+C, next_occasion: median RMSE of the best model relative to the training mean 0.869, median advantage +1.4%
+C, next_day: median RMSE of the best model relative to the training mean 0.889, median advantage +1.5%
+C, three_days: median RMSE of the best model relative to the training mean 0.965, median advantage +1.8%
+D weekly, next_occasion: median RMSE of the best model relative to the training mean 0.863, median advantage +1.3%
+D weekly, next_day: median RMSE of the best model relative to the training mean 0.883, median advantage +2.2%
+D weekly, three_days: median RMSE of the best model relative to the training mean 0.956, median advantage +2.3%
+D daily, next_occasion: median RMSE of the best model relative to the training mean 0.859, median advantage +1.5%
+D daily, next_day: median RMSE of the best model relative to the training mean 0.877, median advantage +1.8%
+D daily, three_days: median RMSE of the best model relative to the training mean 0.947, median advantage +1.9%
+D every occasion, next_occasion: median RMSE of the best model relative to the training mean 0.858, median advantage +1.0%
+D every occasion, next_day: median RMSE of the best model relative to the training mean 0.873, median advantage +1.5%
+D every occasion, three_days: median RMSE of the best model relative to the training mean 0.947, median advantage +1.8%
+Cells in which a mixed-effects model was the best model: 68 of 75 (nomothetic 7, idiographic 0)
+
+Third question. Within-person evaluation in Rowland (Figure 5)
+--------------------------------------------------------------
+Persons: 112, median number of test occasions per person: 73
+A, idiographic (idio_bart): relative RMSE 0.97, below the baseline for 65% of the persons, r 0.12 (quartiles -0.00 and 0.26)
+    high threshold: hit rate 3%, false-alarm ratio 77%; low threshold: hit rate 11%, false-alarm ratio 76%
+A, nomothetic (nomo_gtb): relative RMSE 0.97, below the baseline for 57% of the persons, r 0.17 (quartiles 0.03 and 0.36)
+    high threshold: hit rate 12%, false-alarm ratio 75%; low threshold: hit rate 29%, false-alarm ratio 79%
+A, mixed-effects (gamm): relative RMSE 0.93, below the baseline for 74% of the persons, r 0.19 (quartiles 0.07 and 0.38)
+    high threshold: hit rate 6%, false-alarm ratio 54%; low threshold: hit rate 24%, false-alarm ratio 63%
+D, idiographic (idio_bart): relative RMSE 0.93, below the baseline for 79% of the persons, r 0.16 (quartiles 0.05 and 0.32)
+    high threshold: hit rate 9%, false-alarm ratio 50%; low threshold: hit rate 30%, false-alarm ratio 61%
+D, nomothetic (nomo_gam): relative RMSE 0.95, below the baseline for 69% of the persons, r 0.20 (quartiles 0.07 and 0.36)
+    high threshold: hit rate 16%, false-alarm ratio 63%; low threshold: hit rate 36%, false-alarm ratio 70%
+D, mixed-effects (lmm): relative RMSE 0.93, below the baseline for 76% of the persons, r 0.22 (quartiles 0.07 and 0.35)
+    high threshold: hit rate 10%, false-alarm ratio 45%; low threshold: hit rate 32%, false-alarm ratio 60%
+Ranges over the six models: relative RMSE 0.93 to 0.97, share below the baseline 57% to 79%, r 0.12 to 0.22
+High threshold: hit rates 3% to 16%, false-alarm ratios 45% to 77%
+Low threshold: hit rates 11% to 36%, false-alarm ratios 60% to 79%
+Person 1, best mixed-effects model: r = 0.52 in A and 0.57 in D
